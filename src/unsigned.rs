@@ -5,6 +5,7 @@ use crate::common::{
 use crate::traits::{sealed::Sealed, BuiltinInteger, Integer, UnsignedInteger};
 use crate::TryNewError;
 use core::fmt::{Binary, Debug, Display, Formatter, LowerHex, Octal, UpperHex};
+use core::num::TryFromIntError;
 use core::ops::{
     Add, AddAssign, BitAnd, BitAndAssign, BitOr, BitOrAssign, BitXor, BitXorAssign, Div, DivAssign,
     Mul, MulAssign, Not, Shl, ShlAssign, Shr, ShrAssign, Sub, SubAssign,
@@ -1692,6 +1693,47 @@ from_native_impl!(UInt(u16), [u8, u16, u32, u64, u128]);
 from_native_impl!(UInt(u32), [u8, u16, u32, u64, u128]);
 from_native_impl!(UInt(u64), [u8, u16, u32, u64, u128]);
 from_native_impl!(UInt(u128), [u8, u16, u32, u64, u128]);
+
+impl<
+        T: UnsignedInteger + BuiltinInteger + TryFrom<usize, Error = TryFromIntError>,
+        const BITS: usize,
+    > TryFrom<usize> for UInt<T, BITS>
+where
+    Self: Integer,
+    <Self as Integer>::UnderlyingType: TryFrom<usize, Error = TryFromIntError>,
+{
+    type Error = TryFromIntError;
+
+    fn try_from(value: usize) -> Result<Self, Self::Error> {
+        Ok(Self::new(value.try_into()?))
+    }
+}
+
+impl<
+        T: UnsignedInteger + BuiltinInteger + TryInto<usize, Error = TryFromIntError>,
+        const BITS: usize,
+    > TryFrom<UInt<T, BITS>> for usize
+{
+    type Error = TryFromIntError;
+
+    fn try_from(value: UInt<T, BITS>) -> Result<Self, Self::Error> {
+        value.value.try_into()
+    }
+}
+// impl<
+//         T: UnsignedInteger + BuiltinInteger + TryFrom<usize, Error = TryFromIntError>,
+//         const BITS: usize,
+//     > TryFrom<UInt<T, BITS>> for usize
+// where
+//     UInt<T, BITS>: Integer,
+//     <Self as Integer>::UnderlyingType: TryFrom<usize, Error = TryFromIntError>,
+// {
+//     type Error = TryFromIntError;
+
+//     fn try_from(value: usize) -> Result<Self, Self::Error> {
+//         Ok(Self::new(value.try_into()?))
+//     }
+// }
 
 pub use aliases::*;
 

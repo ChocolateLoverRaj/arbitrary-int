@@ -46,7 +46,7 @@ macro_rules! from_arbitrary_int_impl {
 
 pub(crate) use from_arbitrary_int_impl;
 
-macro_rules! from_native_impl {
+macro_rules! from_ntive_impl {
     ($ty:ident($from:ty), [$($into:ty),+]) => {
         $(
             impl<const BITS: usize> From<$from> for $ty<$into, BITS> {
@@ -58,6 +58,22 @@ macro_rules! from_native_impl {
             }
 
             impl<const BITS: usize> From<$ty<$from, BITS>> for $into {
+                #[inline]
+                fn from(from: $ty<$from, BITS>) -> Self {
+                    const { assert!(BITS <= <$from>::BITS as usize, "Can not call from() to convert between the given bit widths.") };
+                    from.value as $into
+                }
+            }
+
+            impl<const BITS: usize> TryFrom<$from> for $ty<$into, BITS> {
+                #[inline]
+                fn from(from: $from) -> Self {
+                    const { assert!(<$from>::BITS as usize <= BITS, "Can not call from() to convert between the given bit widths.") };
+                    Self { value: from as $into }
+                }
+            }
+
+            impl<const BITS: usize> TryFrom<$ty<$from, BITS>> for $into {
                 #[inline]
                 fn from(from: $ty<$from, BITS>) -> Self {
                     const { assert!(BITS <= <$from>::BITS as usize, "Can not call from() to convert between the given bit widths.") };
